@@ -368,6 +368,15 @@ export default function AssistantIA({ onClose }: AssistantIAProps) {
         }),
       })
 
+      // Mode sans compte : l'assistant (API payante) est réservé aux comptes connectés
+      if (res.status === 401) {
+        setMessages(prev => prev.map(m =>
+          m.id === streamingId
+            ? { id: streamingId, role: 'assistant', content: "L'assistant est réservé aux comptes. Crée ton compte gratuit pour l'utiliser." }
+            : m
+        ))
+        return
+      }
       if (!res.ok || !res.body) throw new Error('Erreur serveur')
 
       const reader  = res.body.getReader()
