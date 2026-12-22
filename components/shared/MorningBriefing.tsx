@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { X, Sparkles } from 'lucide-react'
 import type { Task, Exam, Homework, Expense, Project, StreakData, UserProfile } from '@/types'
+import { authFetch } from '@/utils/authFetch'
 
 interface MorningBriefingProps {
   tasks: Task[]
@@ -70,7 +71,7 @@ const generateBriefing = async () => {
   ].filter(Boolean).join('\n')
 
   try {
-    const res = await fetch('/api/assistant', {
+    const res = await authFetch('/api/assistant', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

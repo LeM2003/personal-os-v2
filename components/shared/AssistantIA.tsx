@@ -5,6 +5,7 @@ import { useApp } from '@/context/AppContext'
 import { X, Send, Bot, Sparkles, CheckCircle2, Plus, Trash2 } from 'lucide-react'
 import { genId, todayISO } from '@/utils/dates'
 import type { Task, Project, Exam, Homework, Expense } from '@/types'
+import { authFetch } from '@/utils/authFetch'
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -358,7 +359,7 @@ export default function AssistantIA({ onClose }: AssistantIAProps) {
     setMessages(prev => [...prev, { id: streamingId, role: 'assistant', content: '', streaming: true }])
 
     try {
-      const res = await fetch('/api/assistant', {
+      const res = await authFetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

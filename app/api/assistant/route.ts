@@ -1,20 +1,20 @@
 import { NextRequest } from 'next/server'
 import Groq from 'groq-sdk'
 import { rateLimit } from '@/utils/rateLimit'
+import { getUserFromBearer } from '@/lib/supabase/token'
 
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 100 })
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY })
 
-function getClientIp(req: NextRequest): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-    || req.headers.get('x-real-ip')
-    || 'unknown'
-}
-
 export async function POST(req: NextRequest) {
-  const ip = getClientIp(req)
-  const { success, remaining } = limiter(ip)
+  // API IA payante (Groq) : réservée aux utilisateurs connectés, comme /api/ai
+  const { user } = await getUserFromBearer(req.headers.get('authorization'))
+  if (!user) {
+    return new Response(JSON.stringify({ error: 'Non authentifié' }), { status: 401, headers: { 'Content-Type': 'application/json' } })
+  }
+
+  const { success, remaining } = limiter(user.id)
 
   if (!success) {
     return new Response(
@@ -34,7 +34,11 @@ export async function POST(req: NextRequest) {
     return new Response(JSON.stringify({ error: 'GROQ_API_KEY non configurée' }), { status: 500 })
   }
 
-  const { messages, context } = await req.json()
+  const body = await req.json().catch(() => null)
+  if (!body || !Array.isArray(body.messages) || body.messages.length === 0) {
+    return new Response(JSON.stringify({ error: 'Corps de requête invalide' }), { status: 400, headers: { 'Content-Type': 'application/json' } })
+  }
+  const { messages, context } = body
 
   const today = new Date().toISOString().split('T')[0]
   const todayLabel = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
